@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}Folio Bookstore{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body>
+<nav>
+  <div class="logo">Foli<span>o</span></div>
+  <ul class="nav-links">
+    <li><a href="/">Home</a></li>
+    <li><a href="/books-page">Books</a></li>
+    <li><a href="/cart-page">Cart</a></li>
+  </ul>
+  <div class="nav-actions">
+    <a href="/login"><button class="btn-nav btn-outline">Log In</button></a>
+    <a href="/signup"><button class="btn-nav btn-fill">Sign Up</button></a>
+  </div>
+</nav>
+
+{% block content %}{% endblock %}
+
+<div class="toast" id="toast"></div>
+
+<footer>
+  <div class="footer-grid">
+    <div class="footer-col">
+      <h3 style="font-family:'Playfair Display',serif;color:#F5F0E8;font-size:1.4rem;margin-bottom:1rem;">
+        Foli<span style="color:#D4893A">o</span>
+      </h3>
+      <p style="font-size:.85rem;color:#5A4A3A;line-height:1.7;">
+        A curated online bookstore bringing stories to your doorstep.
+      </p>
+    </div>
+    <div class="footer-col">
+      <h4>Shop</h4>
+      <ul>
+        <li><a href="/books-page">New Arrivals</a></li>
+        <li><a href="/books-page">Bestsellers</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Support</h4>
+      <ul>
+        <li><a href="#">FAQ</a></li>
+        <li><a href="#">Contact Us</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Company</h4>
+      <ul>
+        <li><a href="#">About Us</a></li>
+        <li><a href="#">Privacy Policy</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2026 Folio Books. All rights reserved.</p>
+    <p>Made with ♥ for book lovers</p>
+  </div>
+</footer>
+
+<script>
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+</script>
+</body>
+</html>

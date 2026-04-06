@@ -1,0 +1,339 @@
+{% extends "base.html" %}
+{% block title %}My Cart — Folio Bookstore{% endblock %}
+
+{% block content %}
+
+<div class="cart-wrapper">
+
+  <div class="section-header">
+    <p class="section-tag">✦ Your Selection</p>
+    <h2 class="section-title">My Cart</h2>
+  </div>
+
+  <!-- EMPTY CART MESSAGE -->
+  <div id="emptyCart" style="display: none; text-align: center; padding: 4rem 0;">
+    <p style="font-size: 3rem;">📭</p>
+    <p style="font-family: 'Playfair Display', serif; font-size: 1.5rem; margin: 1rem 0;">
+      Your cart is empty
+    </p>
+    <p style="color: var(--muted); margin-bottom: 1.5rem;">
+      Looks like you haven't added any books yet.
+    </p>
+    <a href="/books-page">
+      <button class="btn-primary">Browse Books</button>
+    </a>
+  </div>
+
+  <!-- CART ITEMS LIST -->
+  <div id="cartContainer"></div>
+
+  <!-- ORDER SUMMARY BOX -->
+  <div id="orderSummary" style="display: none;">
+    <div style="
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.5rem 2rem;
+      margin-top: 2rem;
+      max-width: 420px;
+      margin-left: auto;
+    ">
+      <h3 style="
+        font-family: 'Playfair Display', serif;
+        font-size: 1.3rem;
+        margin-bottom: 1rem;
+        padding-bottom: .8rem;
+        border-bottom: 1px solid var(--border);
+      ">Order Summary</h3>
+
+      <div style="display: flex; justify-content: space-between; margin-bottom: .6rem;">
+        <span style="color: var(--muted);">Subtotal</span>
+        <span>₹<span id="subtotal">0</span></span>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; margin-bottom: .6rem;">
+        <span style="color: var(--muted);">Shipping</span>
+        <span id="shippingText" style="color: green;">Free</span>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; margin-bottom: .6rem;">
+        <span style="color: var(--muted);">Tax (5%)</span>
+        <span>₹<span id="tax">0</span></span>
+      </div>
+
+      <div style="
+        display: flex;
+        justify-content: space-between;
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--border);
+      ">
+        <span style="font-weight: 600; font-size: 1.1rem;">Total</span>
+        <span style="
+          font-family: 'Playfair Display', serif;
+          font-size: 1.3rem;
+          color: var(--brown);
+          font-weight: bold;
+        ">₹<span id="grandTotal">0</span></span>
+      </div>
+
+      <!-- DELIVERY ADDRESS -->
+      <div style="margin-top: 1.5rem;">
+        <label style="font-size: .85rem; font-weight: 500; display: block; margin-bottom: .4rem;">
+          Delivery Address
+        </label>
+        <textarea id="deliveryAddress"
+          placeholder="Enter your full delivery address..."
+          style="
+            width: 100%;
+            padding: .75rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--cream);
+            font-family: 'DM Sans', sans-serif;
+            font-size: .88rem;
+            resize: vertical;
+            min-height: 80px;
+            outline: none;
+          "></textarea>
+      </div>
+
+      <button class="btn-primary"
+        style="width: 100%; margin-top: 1rem;"
+        onclick="placeOrder()">
+        Place Order
+      </button>
+
+      <a href="/books-page">
+        <button class="btn-secondary"
+          style="width: 100%; margin-top: .8rem;">
+          Continue Shopping
+        </button>
+      </a>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // Store logged in user id here — change this after login is working
+  const user_id = 1;
+  let cartItems = [];
+
+  // Load cart items from database
+  async function loadCart() {
+    try {
+      const response = await fetch(`/cart/${user_id}`);
+      cartItems = await response.json();
+      displayCart(cartItems);
+    } catch (error) {
+      document.getElementById('cartContainer').innerHTML =
+        '<p style="color:red">Failed to load cart. Make sure Flask server is running.</p>';
+    }
+  }
+
+  // Display cart items
+  function displayCart(items) {
+    const container = document.getElementById('cartContainer');
+    const emptyCart = document.getElementById('emptyCart');
+    const orderSummary = document.getElementById('orderSummary');
+
+    if (items.length === 0) {
+      container.innerHTML = '';
+      emptyCart.style.display = 'block';
+      orderSummary.style.display = 'none';
+      return;
+    }
+
+    emptyCart.style.display = 'none';
+    orderSummary.style.display = 'block';
+
+    let subtotal = 0;
+
+    container.innerHTML = items.map(item => {
+      const itemTotal = item.price * item.quantity;
+      subtotal += itemTotal;
+      return `
+        <div class="cart-item">
+
+          <!-- Book details -->
+          <div style="display: flex; align-items: center; gap: 1.5rem;">
+
+            <!-- Mini book cover -->
+            <div style="
+              width: 60px; height: 80px;
+              background: #2C3E6B;
+              border-radius: 4px;
+              display: flex; align-items: center; justify-content: center;
+              font-size: .6rem; color: #fff;
+              text-align: center; padding: .3rem;
+              font-family: 'Playfair Display', serif;
+              flex-shrink: 0;
+            ">${item.title}</div>
+
+            <!-- Book info -->
+            <div>
+              <h3>${item.title}</h3>
+              <p>${item.author}</p>
+              <p style="color: var(--brown); font-weight: 500; margin-top: .3rem;">
+                ₹${item.price} × ${item.quantity}
+              </p>
+            </div>
+          </div>
+
+          <!-- Right side: subtotal and controls -->
+          <div style="text-align: right;">
+            <p style="
+              font-family: 'Playfair Display', serif;
+              font-size: 1.2rem;
+              color: var(--dark);
+              margin-bottom: .8rem;
+            ">₹${itemTotal}</p>
+
+            <!-- Quantity controls -->
+            <div style="display: flex; align-items: center; gap: .5rem; justify-content: flex-end; margin-bottom: .8rem;">
+              <button onclick="updateQuantity(${item.cart_id}, ${item.quantity - 1})"
+                style="
+                  width: 28px; height: 28px;
+                  border: 1px solid var(--border);
+                  background: var(--cream);
+                  border-radius: 4px;
+                  cursor: pointer;
+                  font-size: 1rem;
+                ">−</button>
+
+              <span style="
+                min-width: 30px;
+                text-align: center;
+                font-weight: 500;
+              ">${item.quantity}</span>
+
+              <button onclick="updateQuantity(${item.cart_id}, ${item.quantity + 1})"
+                style="
+                  width: 28px; height: 28px;
+                  border: 1px solid var(--border);
+                  background: var(--cream);
+                  border-radius: 4px;
+                  cursor: pointer;
+                  font-size: 1rem;
+                ">+</button>
+            </div>
+
+            <!-- Remove button -->
+            <button onclick="removeItem(${item.cart_id}, '${item.title.replace(/'/g, "\\'")}')"
+              style="
+                padding: .3rem .8rem;
+                background: transparent;
+                border: 1px solid #ddd;
+                border-radius: 4px;
+                color: var(--muted);
+                font-size: .78rem;
+                cursor: pointer;
+                transition: all .2s;
+              "
+              onmouseover="this.style.borderColor='red'; this.style.color='red';"
+              onmouseout="this.style.borderColor='#ddd'; this.style.color='var(--muted)';">
+              Remove
+            </button>
+          </div>
+
+        </div>
+      `;
+    }).join('');
+
+    // Calculate and update summary
+    const shipping = subtotal >= 499 ? 0 : 49;
+    const tax = Math.round(subtotal * 0.05);
+    const grandTotal = subtotal + shipping + tax;
+
+    document.getElementById('subtotal').textContent = subtotal;
+    document.getElementById('tax').textContent = tax;
+    document.getElementById('grandTotal').textContent = grandTotal;
+    document.getElementById('shippingText').textContent =
+      shipping === 0 ? 'Free 🎉' : '₹' + shipping;
+  }
+
+  // Remove item from cart
+  async function removeItem(cart_id, title) {
+    try {
+      await fetch(`/cart/remove/${cart_id}`, { method: 'DELETE' });
+      showToast('🗑️ "' + title + '" removed from cart');
+      loadCart();
+    } catch (error) {
+      showToast('❌ Failed to remove item. Try again.');
+    }
+  }
+
+  // Update quantity
+  async function updateQuantity(cart_id, newQuantity) {
+    if (newQuantity < 1) {
+      // If quantity goes below 1 remove the item
+      await fetch(`/cart/remove/${cart_id}`, { method: 'DELETE' });
+      showToast('🗑️ Item removed from cart');
+      loadCart();
+      return;
+    }
+    try {
+      await fetch(`/cart/update/${cart_id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ quantity: newQuantity })
+      });
+      loadCart();
+    } catch (error) {
+      showToast('❌ Failed to update quantity.');
+    }
+  }
+
+  // Place order
+  async function placeOrder() {
+    const deliveryAddress = document.getElementById('deliveryAddress').value.trim();
+
+    if (!deliveryAddress) {
+      showToast('⚠️ Please enter a delivery address.');
+      document.getElementById('deliveryAddress').focus();
+      return;
+    }
+
+    if (cartItems.length === 0) {
+      showToast('⚠️ Your cart is empty!');
+      return;
+    }
+
+    const items = cartItems.map(item => ({
+      book_id: item.book_id,
+      quantity: item.quantity,
+      price: item.price
+    }));
+
+    try {
+      const response = await fetch('/orders/place', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user_id: user_id,
+          delivery_address: deliveryAddress,
+          items: items
+        })
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        showToast('✅ Order placed successfully! Order ID: ' + data.order_id);
+        // Clear cart display after order
+        setTimeout(() => loadCart(), 1500);
+      } else {
+        showToast('❌ Failed to place order. Try again.');
+      }
+    } catch (error) {
+      showToast('❌ Something went wrong. Try again.');
+    }
+  }
+
+  // Load cart when page opens
+  loadCart();
+</script>
+
+{% endblock %}

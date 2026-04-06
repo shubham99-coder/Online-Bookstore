@@ -1,0 +1,17 @@
+# Virtual environment
+venv/
+
+# Environment variables (contains passwords)
+.env
+
+# Python cache files
+__pycache__/
+*.pyc
+*.pyo
+
+# VS Code settings
+.vscode/
+
+# Database files
+*.db
+*.sqlite

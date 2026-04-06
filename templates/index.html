@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Home — Folio Bookstore{% endblock %}
+{% block content %}
+
+<div class="hero">
+  <div class="hero-text">
+    <span class="hero-tag">✦ Free shipping on orders over ₹499</span>
+    <h1>Where Every Page Tells a <em>Story</em></h1>
+    <p>Discover thousands of books across every genre. Your next favourite read is just a click away.</p>
+    <div class="hero-btns">
+      <a href="/books-page"><button class="btn-primary">Start Exploring</button></a>
+      <a href="/signup"><button class="btn-secondary">Join Free</button></a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><h3>50K+</h3><p>Books Available</p></div>
+      <div class="stat"><h3>200+</h3><p>Categories</p></div>
+      <div class="stat"><h3>4.9★</h3><p>Average Rating</p></div>
+    </div>
+  </div>
+</div>
+
+<section>
+  <div class="section-header">
+    <p class="section-tag">✦ Handpicked for You</p>
+    <h2 class="section-title">Featured Books</h2>
+  </div>
+  <div class="books-grid" id="featuredBooks">
+    <p>Loading books...</p>
+  </div>
+</section>
+
+<section class="categories">
+  <div class="section-header">
+    <p class="section-tag" style="color:#A07040">✦ Explore</p>
+    <h2 class="section-title">Browse by Category</h2>
+  </div>
+  <div class="cats-grid">
+    <div class="cat-card" onclick="window.location.href='/books-page'"><div class="cat-icon">🏰</div><div class="cat-name">Fantasy</div><div class="cat-count">3,200 books</div></div>
+    <div class="cat-card" onclick="window.location.href='/books-page'"><div class="cat-icon">💡</div><div class="cat-name">Self-Help</div><div class="cat-count">1,850 books</div></div>
+    <div class="cat-card" onclick="window.location.href='/books-page'"><div class="cat-icon">🔬</div><div class="cat-name">Science</div><div class="cat-count">2,100 books</div></div>
+    <div class="cat-card" onclick="window.location.href='/books-page'"><div class="cat-icon">❤️</div><div class="cat-name">Romance</div><div class="cat-count">4,500 books</div></div>
+    <div class="cat-card" onclick="window.location.href='/books-page'"><div class="cat-icon">🕵️</div><div class="cat-name">Mystery</div><div class="cat-count">2,700 books</div></div>
+    <div class="cat-card" onclick="window.location.href='/books-page'"><div class="cat-icon">🚀</div><div class="cat-name">Sci-Fi</div><div class="cat-count">1,900 books</div></div>
+  </div>
+</section>
+
+<script>
+const coverColors = ["#2C3E6B","#3B6B3B","#6B4226","#4A3060","#5E3A2A","#1A4A5C"];
+
+async function loadFeatured() {
+  try {
+    const response = await fetch('/books/');
+    const books = await response.json();
+    const container = document.getElementById('featuredBooks');
+    if (books.length === 0) {
+      container.innerHTML = '<p>No books available yet.</p>';
+      return;
+    }
+    container.innerHTML = books.slice(0, 6).map((book, i) => `
+      <div class="book-card">
+        <div class="book-cover" style="background:${coverColors[i % coverColors.length]}">
+          <div>
+            <div style="font-size:1rem;font-weight:bold;margin-bottom:.5rem;">${book.title}</div>
+            <div style="font-size:.75rem;opacity:.8;">${book.author}</div>
+          </div>
+        </div>
+        <div class="book-info">
+          <div class="book-title">${book.title}</div>
+          <div class="book-author">${book.author}</div>
+          <div class="book-footer">
+            <span class="book-price">₹${book.price}</span>
+            <button class="btn-cart" onclick="addToCart(${book.book_id},'${book.title.replace(/'/g,"\\'")}')">+ Cart</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  } catch(e) {
+    document.getElementById('featuredBooks').innerHTML = '<p style="color:red">Failed to load books.</p>';
+  }
+}
+
+async function addToCart(book_id, title) {
+  try {
+    const res = await fetch('/cart/add', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({user_id: 1, book_id, quantity: 1})
+    });
+    const data = await res.json();
+    showToast('📚 "' + title + '" added to cart!');
+  } catch(e) {
+    showToast('❌ Failed to add to cart.');
+  }
+}
+
+loadFeatured();
+</script>
+{% endblock %}

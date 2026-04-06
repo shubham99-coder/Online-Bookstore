@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% block title %}Books — Folio Bookstore{% endblock %}
+
+{% block content %}
+
+<section>
+  <div class="section-header">
+    <p class="section-tag">✦ Our Collection</p>
+    <h2 class="section-title">All Books</h2>
+  </div>
+
+  <!-- SEARCH BAR -->
+  <div class="search-bar">
+    <input type="text" id="searchInput" placeholder="Search by title, author or genre..." />
+    <button class="btn-primary" onclick="searchBooks()">Search</button>
+    <button class="btn-secondary" onclick="loadBooks()">Show All</button>
+  </div>
+
+  <!-- FILTER BY GENRE -->
+  <div style="margin-bottom: 2rem; display: flex; gap: 0.8rem; flex-wrap: wrap;">
+    <button class="btn-cart" onclick="filterByGenre('Fiction')">Fiction</button>
+    <button class="btn-cart" onclick="filterByGenre('Self-Help')">Self-Help</button>
+    <button class="btn-cart" onclick="filterByGenre('Sci-Fi')">Sci-Fi</button>
+    <button class="btn-cart" onclick="filterByGenre('Romance')">Romance</button>
+    <button class="btn-cart" onclick="filterByGenre('Biography')">Biography</button>
+    <button class="btn-cart" onclick="filterByGenre('Mystery')">Mystery</button>
+    <button class="btn-cart" onclick="loadBooks()">All Genres</button>
+  </div>
+
+  <!-- BOOKS COUNT -->
+  <p style="color: var(--muted); font-size: .85rem; margin-bottom: 1.5rem;">
+    Showing <span id="bookCount">0</span> books
+  </p>
+
+  <!-- BOOKS GRID -->
+  <div class="books-grid" id="booksContainer">
+    <p>Loading books...</p>
+  </div>
+
+</section>
+
+<script>
+  const coverColors = [
+    "#2C3E6B", "#3B6B3B", "#6B4226",
+    "#4A3060", "#5E3A2A", "#1A4A5C",
+    "#7A5A1A", "#5C1A3A", "#2A4A2A"
+  ];
+
+  // Load all books when page opens
+  async function loadBooks() {
+    document.getElementById('booksContainer').innerHTML = '<p>Loading books...</p>';
+    try {
+      const response = await fetch('/books/');
+      const books = await response.json();
+      displayBooks(books);
+    } catch (error) {
+      document.getElementById('booksContainer').innerHTML =
+        '<p style="color:red">Failed to load books. Make sure Flask server is running.</p>';
+    }
+  }
+
+  // Search books by title, author or genre
+  async function searchBooks() {
+    const query = document.getElementById('searchInput').value.trim();
+    if (query === '') {
+      loadBooks();
+      return;
+    }
+    document.getElementById('booksContainer').innerHTML = '<p>Searching...</p>';
+    try {
+      const response = await fetch(`/books/search?q=${encodeURIComponent(query)}`);
+      const books = await response.json();
+      displayBooks(books);
+    } catch (error) {
+      document.getElementById('booksContainer').innerHTML =
+        '<p style="color:red">Search failed. Please try again.</p>';
+    }
+  }
+
+  // Filter books by genre
+  async function filterByGenre(genre) {
+    document.getElementById('booksContainer').innerHTML = '<p>Filtering...</p>';
+    try {
+      const response = await fetch(`/books/search?q=${encodeURIComponent(genre)}`);
+      const books = await response.json();
+      displayBooks(books);
+    } catch (error) {
+      document.getElementById('booksContainer').innerHTML =
+        '<p style="color:red">Filter failed. Please try again.</p>';
+    }
+  }
+
+  // Add book to cart
+  async function addToCart(book_id, title) {
+    try {
+      const response = await fetch('/cart/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: 1, book_id: book_id, quantity: 1 })
+      });
+      const data = await response.json();
+      showToast('📚 "' + title + '" added to cart!');
+    } catch (error) {
+      showToast('❌ Failed to add to cart. Try again.');
+    }
+  }
+
+  // Display books as cards on the page
+  function displayBooks(books) {
+    const container = document.getElementById('booksContainer');
+    const countEl = document.getElementById('bookCount');
+    countEl.textContent = books.length;
+
+    if (books.length === 0) {
+      container.innerHTML = `
+        <div style="grid-column: 1/-1; text-align: center; padding: 3rem;">
+          <p style="font-size: 1.2rem; color: var(--muted);">No books found.</p>
+          <button class="btn-primary" style="margin-top: 1rem;" onclick="loadBooks()">
+            Show All Books
+          </button>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = books.map((book, i) => `
+      <div class="book-card">
+
+        <!-- Book Cover -->
+        <div class="book-cover"
+          style="background: ${coverColors[i % coverColors.length]}">
+          <div>
+            <div style="font-size: 1rem; font-weight: bold; margin-bottom: .5rem;">
+              ${book.title}
+            </div>
+            <div style="font-size: .75rem; opacity: .8;">${book.author}</div>
+          </div>
+        </div>
+
+        <!-- Book Info -->
+        <div class="book-info">
+          <div class="book-title">${book.title}</div>
+          <div class="book-author">${book.author}</div>
+
+          <div style="margin-top: .5rem;">
+            <span style="
+              background: rgba(107,66,38,.1);
+              color: var(--brown);
+              font-size: .72rem;
+              padding: .2rem .6rem;
+              border-radius: 20px;
+            ">${book.genre || 'General'}</span>
+          </div>
+
+          <div style="
+            font-size: .8rem;
+            color: var(--muted);
+            margin-top: .4rem;
+          ">
+            Stock: ${book.stock_quantity > 0
+              ? `<span style="color: green;">${book.stock_quantity} available</span>`
+              : `<span style="color: red;">Out of stock</span>`
+            }
+          </div>
+
+          <div class="book-footer">
+            <span class="book-price">₹${book.price}</span>
+            ${book.stock_quantity > 0
+              ? `<button class="btn-cart"
+                  onclick="addToCart(${book.book_id}, '${book.title.replace(/'/g, "\\'")}')">
+                  + Cart
+                </button>`
+              : `<button class="btn-cart"
+                  style="background:#ccc; cursor:not-allowed;" disabled>
+                  Sold Out
+                </button>`
+            }
+          </div>
+        </div>
+
+      </div>
+    `).join('');
+  }
+
+  // Allow pressing Enter key to search
+  document.getElementById('searchInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') searchBooks();
+  });
+
+  // Load all books when page first opens
+  loadBooks();
+</script>
+
+{% endblock %}
