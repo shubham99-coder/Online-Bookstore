@@ -16,9 +16,8 @@ A full stack online bookstore web application built using:
 ## Course
 Database Management System (DBMS)
 
-## Group Members
-- Shubham Kumar Singh (Enrollment: 11717702724)
-- Aditya Pratap Singh (Enrollment: 09717702724)
+## Owner
+- Shubham Kumar Singh 
 
 ## Setup Instructions
 
